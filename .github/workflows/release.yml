@@ -29,9 +29,7 @@ jobs:
           node-version: '22'
 
       - name: Install PHP Dependencies
-        run: |
-          composer install --prefer-dist --no-progress --no-suggest && \
-          apt install git
+        run: composer install --prefer-dist --no-progress --no-suggest
 
       - name: Prepare .env
         run: cp .env.example .env
