@@ -1,0 +1,65 @@
+name: Release Github Pages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: 'release-${{ github.ref }}'
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Respository
+        uses: actions/checkout@v4
+
+      - name: Setup Laravel
+        run: /bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.4)"
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install PHP Dependencies
+        run: |
+          composer install --prefer-dist --no-progress --no-suggest && \
+          apt install git
+
+      - name: Prepare .env
+        run: cp .env.example .env
+
+      - name: Set Laravel Key
+        run: php artisan key:generate
+
+      - name: Run Migrations
+        run: php artisan migrate --seed --force
+
+      - name: Install Node Dependencies
+        run: npm install
+
+      - name: Export Static Version
+        run: |
+          npm run build && \
+          php artisan export
+
+      - name: add CNAME file
+        run: echo "www.endkind.net" > dist/CNAME
+
+      - name: Deploy to gh-pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          user_name: 'github-actions[bot]'
+          user_email: 'github-actions[bot]@users.noreply.github.com'
+          commit_message: 'Release static version for ${{ github.ref }} [skip ci]'
+          keep_files: false
+          publish_branch: gh-pages
